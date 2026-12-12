@@ -3,6 +3,8 @@ package com.test.serverapp.error;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -23,6 +25,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(DataNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler({DataLockException.class,
+            OptimisticLockingFailureException.class,
+            PessimisticLockingFailureException.class})
+    public ResponseEntity<ApiError> handleLock(Exception ex, HttpServletRequest request) {
+        String message = ex instanceof DataLockException
+                ? ex.getMessage()
+                : "Data is locked by another transaction, please try again later";
+        return build(HttpStatus.CONFLICT, message, request);
     }
 
     @ExceptionHandler(DataConflictException.class)

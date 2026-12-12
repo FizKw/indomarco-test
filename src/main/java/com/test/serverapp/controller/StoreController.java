@@ -57,20 +57,29 @@ public class StoreController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('CREATE:STORE')")
-    public StoreResponse create(@Valid @RequestBody StoreRequest request) {
-        return storeService.create(request);
+    public StoreResponse create(
+            @Valid @RequestBody StoreRequest request,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return storeService.create(request, principal);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('UPDATE:STORE')")
-    public StoreResponse update(@PathVariable Long id, @Valid @RequestBody StoreRequest request) {
-        return storeService.update(id, request);
+    public StoreResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody StoreRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return storeService.update(id, request, principal);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('DELETE:STORE')")
-    public void delete(@PathVariable Long id) {
-        storeService.delete(id);
+    public void delete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        storeService.delete(id, principal);
     }
 }

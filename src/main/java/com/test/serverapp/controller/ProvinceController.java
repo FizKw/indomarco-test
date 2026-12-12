@@ -4,6 +4,7 @@ import com.test.serverapp.dto.PageResponse;
 import com.test.serverapp.dto.filter.ProvinceFilter;
 import com.test.serverapp.dto.request.ProvinceRequest;
 import com.test.serverapp.dto.response.ProvinceResponse;
+import com.test.serverapp.security.UserPrincipal;
 import com.test.serverapp.service.ProvinceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -46,20 +48,29 @@ public class ProvinceController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('CREATE:PROVINCE')")
-    public ProvinceResponse create(@Valid @RequestBody ProvinceRequest request) {
-        return provinceService.create(request);
+    public ProvinceResponse create(
+            @Valid @RequestBody ProvinceRequest request,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return provinceService.create(request, principal);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('UPDATE:PROVINCE')")
-    public ProvinceResponse update(@PathVariable Long id, @Valid @RequestBody ProvinceRequest request) {
-        return provinceService.update(id, request);
+    public ProvinceResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody ProvinceRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return provinceService.update(id, request, principal);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('DELETE:PROVINCE')")
-    public void delete(@PathVariable Long id) {
-        provinceService.delete(id);
+    public void delete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        provinceService.delete(id, principal);
     }
 }

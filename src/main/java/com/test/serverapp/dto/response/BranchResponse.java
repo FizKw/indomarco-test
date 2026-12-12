@@ -5,6 +5,7 @@ public record BranchResponse(
         String code,
         String name,
         Long provinceId,
-        String provinceName
+        String provinceName,
+        Long version
 ) {
 }

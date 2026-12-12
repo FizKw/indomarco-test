@@ -5,21 +5,28 @@ import com.test.serverapp.dto.filter.ProvinceFilter;
 import com.test.serverapp.dto.request.ProvinceRequest;
 import com.test.serverapp.dto.response.ProvinceResponse;
 import com.test.serverapp.error.DataConflictException;
+import com.test.serverapp.error.DataLockException;
 import com.test.serverapp.error.DataNotFoundException;
 import com.test.serverapp.mapper.ProvinceMapper;
 import com.test.serverapp.model.Province;
 import com.test.serverapp.repository.ProvinceRepository;
+import com.test.serverapp.repository.UserRepository;
 import com.test.serverapp.repository.specification.ProvinceSpecification;
+import com.test.serverapp.security.UserPrincipal;
+import jakarta.persistence.PessimisticLockException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
 public class ProvinceService {
 
     private final ProvinceRepository provinceRepository;
+    private final UserRepository userRepository;
     private final ProvinceMapper provinceMapper;
 
     @Transactional(readOnly = true)
@@ -35,29 +42,50 @@ public class ProvinceService {
     }
 
     @Transactional
-    public ProvinceResponse create(ProvinceRequest request) {
+    public ProvinceResponse create(ProvinceRequest request, UserPrincipal principal) {
         if (provinceRepository.existsByCodeIgnoreCase(request.code())) {
             throw new DataConflictException("Province code already exists: " + request.code());
         }
 
         Province province = provinceMapper.toEntity(request);
+        province.setCreatedAt(LocalDateTime.now());
+        province.setCreatedBy(userRepository.getReferenceById(principal.id()));
+
         return provinceMapper.toResponse(provinceRepository.save(province));
     }
 
     @Transactional
-    public ProvinceResponse update(Long id, ProvinceRequest request) {
+    public ProvinceResponse update(Long id, ProvinceRequest request, UserPrincipal principal) {
         Province province = find(id);
         if (provinceRepository.existsByCodeIgnoreCaseAndIdNot(request.code(), id)) {
             throw new DataConflictException("Province code already exists: " + request.code());
         }
 
+        if (!province.getVersion().equals(request.version())) {
+            throw new DataLockException("Province version mismatch: " + request.version());
+        }
+
+
         provinceMapper.updateEntity(request, province);
-        return provinceMapper.toResponse(provinceRepository.save(province));
+        province.setUpdatedAt(LocalDateTime.now());
+        province.setUpdatedBy(userRepository.getReferenceById(principal.id()));
+        return provinceMapper.toResponse(provinceRepository.saveAndFlush(province));
     }
 
     @Transactional
-    public void delete(Long id) {
-        provinceRepository.delete(find(id));
+    public void delete(Long id, UserPrincipal principal) {
+        try{
+            Province province = provinceRepository.findLockingPessimisticById(id).orElseThrow(
+                () -> new DataNotFoundException("Province not found: " + id)
+            );
+
+            province.setUpdatedAt(LocalDateTime.now());
+            province.setUpdatedBy(userRepository.getReferenceById(principal.id()));
+            provinceRepository.saveAndFlush(province);
+            provinceRepository.delete(province);
+        } catch (PessimisticLockException e) {
+            throw new DataLockException ("Data is currently being processed by another request, please try again");
+        }
     }
 
     private Province find(Long id) {

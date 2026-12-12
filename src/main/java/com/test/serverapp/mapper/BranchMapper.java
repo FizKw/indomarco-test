@@ -16,11 +16,21 @@ public interface BranchMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "province", ignore = true)
     @Mapping(target = "stores", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     Branch toEntity(BranchRequest request);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "province", ignore = true)
     @Mapping(target = "stores", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     void updateEntity(BranchRequest request, @MappingTarget Branch branch);
 
     @Mapping(source = "province.id", target = "provinceId")
