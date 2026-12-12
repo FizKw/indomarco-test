@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -22,13 +23,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/stores")
+@RequestMapping("/api/store")
 @RequiredArgsConstructor
 public class StoreController {
 
     private final StoreService storeService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('GET:STORES')")
     public PageResponse<StoreResponse> getAll(
             @ModelAttribute StoreFilter filter,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
@@ -36,23 +38,27 @@ public class StoreController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('GET:STORE')")
     public StoreResponse getById(@PathVariable Long id) {
         return storeService.getById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CREATE:STORE')")
     public StoreResponse create(@Valid @RequestBody StoreRequest request) {
         return storeService.create(request);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('UPDATE:STORE')")
     public StoreResponse update(@PathVariable Long id, @Valid @RequestBody StoreRequest request) {
         return storeService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('DELETE:STORE')")
     public void delete(@PathVariable Long id) {
         storeService.delete(id);
     }
