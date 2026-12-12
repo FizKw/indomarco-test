@@ -29,14 +29,12 @@ public class AuthSeeder implements ApplicationRunner {
     private static final List<String> READ_PRIVILEGES = List.of(
             "GET:PROVINCE", "GET:PROVINCES",
             "GET:BRANCH", "GET:BRANCHES",
-            "GET:STORE", "GET:STORES",
-            "GET:WHITELIST_STORE", "GET:WHITELIST_STORES");
+            "GET:STORE", "GET:STORES");
 
     private static final List<String> WRITE_PRIVILEGES = List.of(
             "CREATE:PROVINCE", "UPDATE:PROVINCE", "DELETE:PROVINCE",
             "CREATE:BRANCH", "UPDATE:BRANCH", "DELETE:BRANCH",
-            "CREATE:STORE", "UPDATE:STORE", "DELETE:STORE",
-            "CREATE:WHITELIST_STORE", "UPDATE:WHITELIST_STORE", "DELETE:WHITELIST_STORE");
+            "CREATE:STORE", "UPDATE:STORE", "DELETE:STORE");
 
     private final PrivilegeRepository privilegeRepository;
     private final RoleRepository roleRepository;
