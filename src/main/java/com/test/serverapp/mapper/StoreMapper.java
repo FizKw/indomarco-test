@@ -20,6 +20,7 @@ public interface StoreMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "active", ignore = true)
     Store toEntity(StoreRequest request);
 
     @Mapping(target = "id", ignore = true)
@@ -29,6 +30,7 @@ public interface StoreMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "active", ignore = true)
     void updateEntity(StoreRequest request, @MappingTarget Store store);
 
     @Mapping(source = "branch.id", target = "branchId")

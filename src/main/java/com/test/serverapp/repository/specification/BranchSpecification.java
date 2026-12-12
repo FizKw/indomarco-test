@@ -12,12 +12,20 @@ public final class BranchSpecification {
 
     public static Specification<Branch> from(BranchFilter filter) {
         if (filter == null) {
-            return Specification.unrestricted();
+            return active(null);
         }
 
         return Specification.allOf(
+                active(filter.active()),
                 keyword(filter.keyword())
         );
+    }
+
+    private static Specification<Branch> active(Boolean active) {
+        if (Boolean.FALSE.equals(active)) {
+            return (root, query, cb) -> cb.isFalse(root.get("active"));
+        }
+        return (root, query, cb) -> cb.isTrue(root.get("active"));
     }
 
     private static Specification<Branch> keyword(String keyword) {

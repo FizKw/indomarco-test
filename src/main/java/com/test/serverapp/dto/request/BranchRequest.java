@@ -16,6 +16,8 @@ public record BranchRequest(
         @NotNull(message = "Province ID is required")
         Long provinceId,
 
+        Boolean active,
+
         Long version
 ) {
 }

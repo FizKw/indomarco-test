@@ -16,26 +16,35 @@ public final class StoreSpecification {
 
     public static Specification<Store> from(StoreFilter filter, Long userId) {
         if (filter == null) {
-            return Specification.unrestricted();
+            return active(null);
         }
 
+        Specification<Store> active = active(filter.active());
         Specification<Store> keyword = keyword(filter.keyword());
         if (Boolean.TRUE.equals(filter.whitelisted())) {
-            return Specification.allOf(keyword, whitelisted(userId));
+            return Specification.allOf(active, keyword, whitelisted(userId));
         }
 
         if (!StringUtils.hasText(filter.province())) {
-            return keyword;
+            return Specification.allOf(active, keyword);
         }
 
         Specification<Store> province = province(filter.province());
         return Specification.allOf(
+                active,
                 keyword,
                 (root, query, cb) -> cb.or(
                     province.toPredicate(root, query, cb),
                     whitelisted(userId).toPredicate(root, query, cb)
                 )
         );
+    }
+
+    private static Specification<Store> active(Boolean active) {
+        if (Boolean.FALSE.equals(active)) {
+            return (root, query, cb) -> cb.isFalse(root.get("active"));
+        }
+        return (root, query, cb) -> cb.isTrue(root.get("active"));
     }
 
     private static Specification<Store> whitelisted(Long userId) {

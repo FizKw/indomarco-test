@@ -60,6 +60,7 @@ public class StoreService {
         }
 
         Store store = storeMapper.toEntity(request);
+        store.setActive(request.active() == null || request.active());
         store.setCreatedAt(LocalDateTime.now());
         store.setCreatedBy(userRepository.getReferenceById(principal.id()));
         store.setBranch(findBranch(request.branchId()));
@@ -79,6 +80,9 @@ public class StoreService {
         }
 
         storeMapper.updateEntity(request, store);
+        if (request.active() != null) {
+            store.setActive(request.active());
+        }
         store.setUpdatedAt(LocalDateTime.now());
         store.setUpdatedBy(userRepository.getReferenceById(principal.id()));
         store.setBranch(findBranch(request.branchId()));
@@ -91,7 +95,9 @@ public class StoreService {
     @Transactional
     public void delete(Long id, UserPrincipal principal) {
         try {
-            Store store = storeRepository.findLockingPessimisticById(id).orElseThrow(
+            Store store = storeRepository.findLockingPessimisticById(id)
+                    .filter(Store::isActive)
+                    .orElseThrow(
                     () -> new DataNotFoundException("Store not found: " + id)
             );
 
@@ -130,6 +136,7 @@ public class StoreService {
 
     private Store find(Long id) {
         return storeRepository.findById(id)
+                .filter(Store::isActive)
                 .orElseThrow(() -> new DataNotFoundException("Store not found: " + id));
     }
 
@@ -140,6 +147,7 @@ public class StoreService {
 
     private Branch findBranch(Long id) {
         return branchRepository.findById(id)
+                .filter(Branch::isActive)
                 .orElseThrow(() -> new DataNotFoundException("Branch not found: " + id));
     }
 }

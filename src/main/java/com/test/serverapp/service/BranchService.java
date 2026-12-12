@@ -51,6 +51,7 @@ public class BranchService {
         }
 
         Branch branch = branchMapper.toEntity(request);
+        branch.setActive(request.active() == null || request.active());
         branch.setCreatedAt(LocalDateTime.now());
         branch.setCreatedBy(userRepository.getReferenceById(principal.id()));
         branch.setProvince(findProvince(request.provinceId()));
@@ -70,6 +71,9 @@ public class BranchService {
         }
 
         branchMapper.updateEntity(request, branch);
+        if (request.active() != null) {
+            branch.setActive(request.active());
+        }
         branch.setUpdatedAt(LocalDateTime.now());
         branch.setUpdatedBy(userRepository.getReferenceById(principal.id()));
         branch.setProvince(findProvince(request.provinceId()));
@@ -79,7 +83,9 @@ public class BranchService {
     @Transactional
     public void delete(Long id, UserPrincipal principal) {
         try {
-            Branch branch = branchRepository.findLockingPessimisticById(id).orElseThrow(
+            Branch branch = branchRepository.findLockingPessimisticById(id)
+                    .filter(Branch::isActive)
+                    .orElseThrow(
                     () -> new DataNotFoundException("Branch not found: " + id)
             );
 
@@ -94,11 +100,13 @@ public class BranchService {
 
     private Branch find(Long id) {
         return branchRepository.findById(id)
+                .filter(Branch::isActive)
                 .orElseThrow(() -> new DataNotFoundException("Branch not found: " + id));
     }
 
     private Province findProvince(Long id) {
         return provinceRepository.findById(id)
+                .filter(Province::isActive)
                 .orElseThrow(() -> new DataNotFoundException("Province not found: " + id));
     }
 }

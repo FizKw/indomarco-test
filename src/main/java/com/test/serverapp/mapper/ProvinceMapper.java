@@ -19,6 +19,7 @@ public interface ProvinceMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "active", ignore = true)
     Province toEntity(ProvinceRequest request);
 
     @Mapping(target = "id", ignore = true)
@@ -28,6 +29,7 @@ public interface ProvinceMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "active", ignore = true)
     void updateEntity(ProvinceRequest request, @MappingTarget Province province);
 
     ProvinceResponse toResponse(Province province);
