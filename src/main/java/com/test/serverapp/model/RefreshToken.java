@@ -30,7 +30,6 @@ public class RefreshToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Only the SHA-256 of the token is stored, never the raw value the client holds. */
     @Column(nullable = false, unique = true, length = 64)
     private String tokenHash;
 

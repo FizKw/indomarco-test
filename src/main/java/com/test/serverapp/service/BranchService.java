@@ -5,17 +5,23 @@ import com.test.serverapp.dto.filter.BranchFilter;
 import com.test.serverapp.dto.request.BranchRequest;
 import com.test.serverapp.dto.response.BranchResponse;
 import com.test.serverapp.error.DataConflictException;
+import com.test.serverapp.error.DataLockException;
 import com.test.serverapp.error.DataNotFoundException;
 import com.test.serverapp.mapper.BranchMapper;
 import com.test.serverapp.model.Branch;
 import com.test.serverapp.model.Province;
 import com.test.serverapp.repository.BranchRepository;
 import com.test.serverapp.repository.ProvinceRepository;
+import com.test.serverapp.repository.UserRepository;
 import com.test.serverapp.repository.specification.BranchSpecification;
+import com.test.serverapp.security.UserPrincipal;
+import jakarta.persistence.PessimisticLockException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +29,7 @@ public class BranchService {
 
     private final BranchRepository branchRepository;
     private final ProvinceRepository provinceRepository;
+    private final UserRepository userRepository;
     private final BranchMapper branchMapper;
 
     @Transactional(readOnly = true)
@@ -38,31 +45,51 @@ public class BranchService {
     }
 
     @Transactional
-    public BranchResponse create(BranchRequest request) {
+    public BranchResponse create(BranchRequest request, UserPrincipal principal) {
         if (branchRepository.existsByCodeIgnoreCase(request.code())) {
             throw new DataConflictException("Branch code already exists: " + request.code());
         }
 
         Branch branch = branchMapper.toEntity(request);
+        branch.setCreatedAt(LocalDateTime.now());
+        branch.setCreatedBy(userRepository.getReferenceById(principal.id()));
         branch.setProvince(findProvince(request.provinceId()));
+
         return branchMapper.toResponse(branchRepository.save(branch));
     }
 
     @Transactional
-    public BranchResponse update(Long id, BranchRequest request) {
+    public BranchResponse update(Long id, BranchRequest request, UserPrincipal principal) {
         Branch branch = find(id);
         if (branchRepository.existsByCodeIgnoreCaseAndIdNot(request.code(), id)) {
             throw new DataConflictException("Branch code already exists: " + request.code());
         }
 
+        if (!branch.getVersion().equals(request.version())) {
+            throw new DataLockException("Branch version mismatch: " + request.version());
+        }
+
         branchMapper.updateEntity(request, branch);
+        branch.setUpdatedAt(LocalDateTime.now());
+        branch.setUpdatedBy(userRepository.getReferenceById(principal.id()));
         branch.setProvince(findProvince(request.provinceId()));
-        return branchMapper.toResponse(branchRepository.save(branch));
+        return branchMapper.toResponse(branchRepository.saveAndFlush(branch));
     }
 
     @Transactional
-    public void delete(Long id) {
-        branchRepository.delete(find(id));
+    public void delete(Long id, UserPrincipal principal) {
+        try {
+            Branch branch = branchRepository.findLockingPessimisticById(id).orElseThrow(
+                    () -> new DataNotFoundException("Branch not found: " + id)
+            );
+
+            branch.setUpdatedAt(LocalDateTime.now());
+            branch.setUpdatedBy(userRepository.getReferenceById(principal.id()));
+            branchRepository.saveAndFlush(branch);
+            branchRepository.delete(branch);
+        } catch (PessimisticLockException e) {
+            throw new DataLockException("Data is currently being processed by another request, please try again");
+        }
     }
 
     private Branch find(Long id) {

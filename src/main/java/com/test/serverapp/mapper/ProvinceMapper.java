@@ -14,10 +14,20 @@ public interface ProvinceMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "branches", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     Province toEntity(ProvinceRequest request);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "branches", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     void updateEntity(ProvinceRequest request, @MappingTarget Province province);
 
     ProvinceResponse toResponse(Province province);

@@ -5,6 +5,7 @@ public record StoreResponse(
         String code,
         String name,
         Long branchId,
-        String branchName
+        String branchName,
+        Long version
 ) {
 }

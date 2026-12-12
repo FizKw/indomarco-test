@@ -4,6 +4,7 @@ import com.test.serverapp.dto.PageResponse;
 import com.test.serverapp.dto.filter.BranchFilter;
 import com.test.serverapp.dto.request.BranchRequest;
 import com.test.serverapp.dto.response.BranchResponse;
+import com.test.serverapp.security.UserPrincipal;
 import com.test.serverapp.service.BranchService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -46,20 +48,29 @@ public class BranchController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('CREATE:BRANCH')")
-    public BranchResponse create(@Valid @RequestBody BranchRequest request) {
-        return branchService.create(request);
+    public BranchResponse create(
+            @Valid @RequestBody BranchRequest request,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return branchService.create(request, principal);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('UPDATE:BRANCH')")
-    public BranchResponse update(@PathVariable Long id, @Valid @RequestBody BranchRequest request) {
-        return branchService.update(id, request);
+    public BranchResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody BranchRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return branchService.update(id, request, principal);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('DELETE:BRANCH')")
-    public void delete(@PathVariable Long id) {
-        branchService.delete(id);
+    public void delete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        branchService.delete(id, principal);
     }
 }
