@@ -1,0 +1,6 @@
+package com.test.serverapp.dto.filter;
+
+public record BranchFilter(
+        String keyword
+) {
+}
