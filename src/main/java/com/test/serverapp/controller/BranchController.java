@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -22,13 +23,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/branches")
+@RequestMapping("/api/branch")
 @RequiredArgsConstructor
 public class BranchController {
 
     private final BranchService branchService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('GET:BRANCHES')")
     public PageResponse<BranchResponse> getAll(
             @ModelAttribute BranchFilter filter,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
@@ -36,23 +38,27 @@ public class BranchController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('GET:BRANCH')")
     public BranchResponse getById(@PathVariable Long id) {
         return branchService.getById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CREATE:BRANCH')")
     public BranchResponse create(@Valid @RequestBody BranchRequest request) {
         return branchService.create(request);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('UPDATE:BRANCH')")
     public BranchResponse update(@PathVariable Long id, @Valid @RequestBody BranchRequest request) {
         return branchService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('DELETE:BRANCH')")
     public void delete(@PathVariable Long id) {
         branchService.delete(id);
     }
