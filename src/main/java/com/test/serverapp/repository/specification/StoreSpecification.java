@@ -23,18 +23,21 @@ public final class StoreSpecification {
 
         Specification<Store> active = active(filter.active());
         Specification<Store> keyword = keyword(filter.keyword());
+        Specification<Store> spec = Specification.allOf(
+                active, keyword, notWhitelisted(userId), branch(filter.branchId()));
         if (!StringUtils.hasText(filter.province())) {
-            return Specification.allOf(active, keyword, notWhitelisted(userId));
+            return spec;
         }
 
-        return Specification.allOf(active, keyword, notWhitelisted(userId), province(filter.province()));
+        return spec.and(province(filter.province()));
     }
 
     public static Specification<Store> whitelist(StoreFilter filter, Long userId) {
         if (filter == null) {
             return Specification.allOf(active(null), whitelisted(userId));
         }
-        return Specification.allOf(active(null), keyword(filter.keyword()), whitelisted(userId));
+        return Specification.allOf(
+                active(null), keyword(filter.keyword()), whitelisted(userId), branch(filter.branchId()));
     }
 
     private static Specification<Store> active(Boolean active) {
@@ -77,5 +80,13 @@ public final class StoreSpecification {
 
         return (root, query, cb) -> cb.like(
                 cb.lower(root.get("branch").get("province").get("name")), pattern, '\\');
+    }
+
+    private static Specification<Store> branch(Long branchId) {
+        if (branchId == null) {
+            return Specification.unrestricted();
+        }
+
+        return (root, query, cb) -> cb.equal(root.get("branch").get("id"), branchId);
     }
 }

@@ -17,7 +17,8 @@ public final class BranchSpecification {
 
         return Specification.allOf(
                 active(filter.active()),
-                keyword(filter.keyword())
+                keyword(filter.keyword()),
+                province(filter.provinceId())
         );
     }
 
@@ -38,5 +39,13 @@ public final class BranchSpecification {
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("code")), pattern, '\\'),
                 cb.like(cb.lower(root.get("name")), pattern, '\\'));
+    }
+
+    private static Specification<Branch> province(Long provinceId) {
+        if (provinceId == null) {
+            return Specification.unrestricted();
+        }
+
+        return (root, query, cb) -> cb.equal(root.get("province").get("id"), provinceId);
     }
 }
