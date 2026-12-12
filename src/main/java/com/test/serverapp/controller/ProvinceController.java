@@ -32,6 +32,7 @@ public class ProvinceController {
     private final ProvinceService provinceService;
 
     @GetMapping
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('GET:PROVINCES')")
     public PageResponse<ProvinceResponse> getAll(
             @ModelAttribute ProvinceFilter filter,
@@ -40,6 +41,7 @@ public class ProvinceController {
     }
 
     @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('GET:PROVINCE')")
     public ProvinceResponse getById(@PathVariable Long id) {
         return provinceService.getById(id);
@@ -56,6 +58,7 @@ public class ProvinceController {
     }
 
     @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('UPDATE:PROVINCE')")
     public ProvinceResponse update(
             @PathVariable Long id,

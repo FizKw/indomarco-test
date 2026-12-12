@@ -32,6 +32,7 @@ public class BranchController {
     private final BranchService branchService;
 
     @GetMapping
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('GET:BRANCHES')")
     public PageResponse<BranchResponse> getAll(
             @ModelAttribute BranchFilter filter,
@@ -40,6 +41,7 @@ public class BranchController {
     }
 
     @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('GET:BRANCH')")
     public BranchResponse getById(@PathVariable Long id) {
         return branchService.getById(id);
@@ -56,6 +58,7 @@ public class BranchController {
     }
 
     @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('UPDATE:BRANCH')")
     public BranchResponse update(
             @PathVariable Long id,

@@ -24,6 +24,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
+    @ResponseStatus(HttpStatus.OK)
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         return authService.login(request, httpRequest);
     }
@@ -35,6 +36,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh-token")
+    @ResponseStatus(HttpStatus.OK)
     public RefreshResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return authService.refresh(request.refreshToken());
     }

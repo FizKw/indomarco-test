@@ -33,6 +33,7 @@ public class StoreController {
     private final StoreService storeService;
 
     @GetMapping
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('GET:STORES')")
     public PageResponse<StoreResponse> getAll(
             @ModelAttribute StoreFilter filter,
@@ -41,14 +42,17 @@ public class StoreController {
         return storeService.getAll(filter, principal.id(), pageable);
     }
 
+
     @PutMapping("/whitelist")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('UPDATE:STORE')")
+    @ResponseStatus(HttpStatus.OK)
     public void updateWhitelist(@AuthenticationPrincipal UserPrincipal principal,
                                  @Valid @RequestBody WhitelistStoresRequest request) {
         storeService.updateWhitelist(principal.id(), request.storeIds());
     }
 
     @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('GET:STORE')")
     public StoreResponse getById(@PathVariable Long id,
                                  @AuthenticationPrincipal UserPrincipal principal) {
@@ -66,6 +70,7 @@ public class StoreController {
     }
 
     @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('UPDATE:STORE')")
     public StoreResponse update(
             @PathVariable Long id,
