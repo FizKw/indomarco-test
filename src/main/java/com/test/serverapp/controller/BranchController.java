@@ -1,0 +1,59 @@
+package com.test.serverapp.controller;
+
+import com.test.serverapp.dto.PageResponse;
+import com.test.serverapp.dto.filter.BranchFilter;
+import com.test.serverapp.dto.request.BranchRequest;
+import com.test.serverapp.dto.response.BranchResponse;
+import com.test.serverapp.service.BranchService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/branches")
+@RequiredArgsConstructor
+public class BranchController {
+
+    private final BranchService branchService;
+
+    @GetMapping
+    public PageResponse<BranchResponse> getAll(
+            @ModelAttribute BranchFilter filter,
+            @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+        return branchService.getAll(filter, pageable);
+    }
+
+    @GetMapping("/{id}")
+    public BranchResponse getById(@PathVariable Long id) {
+        return branchService.getById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public BranchResponse create(@Valid @RequestBody BranchRequest request) {
+        return branchService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    public BranchResponse update(@PathVariable Long id, @Valid @RequestBody BranchRequest request) {
+        return branchService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        branchService.delete(id);
+    }
+}
