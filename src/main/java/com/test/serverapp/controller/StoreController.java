@@ -48,7 +48,7 @@ public class StoreController {
     @ResponseStatus(HttpStatus.OK)
     public void updateWhitelist(@AuthenticationPrincipal UserPrincipal principal,
                                  @Valid @RequestBody WhitelistStoresRequest request) {
-        storeService.updateWhitelist(principal.id(), request.storeIds());
+        storeService.updateWhitelist(principal, request.storeIds());
     }
 
     @GetMapping("/{id}")

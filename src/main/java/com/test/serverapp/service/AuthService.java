@@ -14,6 +14,7 @@ import com.test.serverapp.model.User;
 import com.test.serverapp.repository.RoleRepository;
 import com.test.serverapp.repository.UserRepository;
 import com.test.serverapp.security.AppUserDetail;
+import com.test.serverapp.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -39,6 +40,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final JwtProperties jwtProperties;
+    private final AuditService auditService;
 
     @Transactional
     public AuthResponse login(LoginRequest request, HttpServletRequest httpRequest) {
@@ -66,11 +68,12 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRoles(Set.of(role));
         userRepository.save(user);
+        auditService.record(AuditService.USER, user.getId(), AuditService.CREATE,
+                userMapper.toResponse(user), new UserPrincipal(user.getId(), user.getEmail()));
 
         return issue(user, httpRequest);
     }
 
-    /** Only the access token is renewed. The refresh token keeps the expiry it got at login, so renewal cannot extend the session forever. */
     public RefreshResponse refresh(String rawRefreshToken) {
         RefreshToken stored = refreshTokenService.getValid(rawRefreshToken);
 
