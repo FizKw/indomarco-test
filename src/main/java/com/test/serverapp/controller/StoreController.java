@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/store")
 @RequiredArgsConstructor
@@ -42,13 +44,23 @@ public class StoreController {
         return storeService.getAll(filter, principal.id(), pageable);
     }
 
+    @GetMapping("/whitelist")
+    @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('GET:STORES')")
+    public PageResponse<StoreResponse> getWhitelist(
+            @ModelAttribute StoreFilter filter,
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+        return storeService.getWhitelist(filter, principal.id(), pageable);
+    }
+
 
     @PutMapping("/whitelist")
     @PreAuthorize("hasAuthority('UPDATE:STORE')")
     @ResponseStatus(HttpStatus.OK)
-    public void updateWhitelist(@AuthenticationPrincipal UserPrincipal principal,
-                                 @Valid @RequestBody WhitelistStoresRequest request) {
-        storeService.updateWhitelist(principal, request.storeIds());
+    public List<StoreResponse> updateWhitelist(@AuthenticationPrincipal UserPrincipal principal,
+                                               @Valid @RequestBody WhitelistStoresRequest request) {
+        return storeService.updateWhitelist(principal, request.storeIds());
     }
 
     @GetMapping("/{id}")
