@@ -9,13 +9,19 @@ import com.test.serverapp.error.DataNotFoundException;
 import com.test.serverapp.mapper.StoreMapper;
 import com.test.serverapp.model.Branch;
 import com.test.serverapp.model.Store;
+import com.test.serverapp.model.User;
 import com.test.serverapp.repository.BranchRepository;
 import com.test.serverapp.repository.StoreRepository;
+import com.test.serverapp.repository.UserRepository;
 import com.test.serverapp.repository.specification.StoreSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -23,12 +29,13 @@ public class StoreService {
 
     private final StoreRepository storeRepository;
     private final BranchRepository branchRepository;
+    private final UserRepository userRepository;
     private final StoreMapper storeMapper;
 
     @Transactional(readOnly = true)
-    public PageResponse<StoreResponse> getAll(StoreFilter filter, Pageable pageable) {
+    public PageResponse<StoreResponse> getAll(StoreFilter filter, Long userId, Pageable pageable) {
         return PageResponse.of(storeRepository
-                .findAll(StoreSpecification.from(filter), pageable)
+                .findAll(StoreSpecification.from(filter, userId), pageable)
                 .map(storeMapper::toResponse));
     }
 
@@ -65,9 +72,30 @@ public class StoreService {
         storeRepository.delete(find(id));
     }
 
+    @Transactional
+    public void updateWhitelist(Long userId, List<Long> storeIds) {
+        User user = findUser(userId);
+        Set<Store> stores = new HashSet<>(storeRepository.findAllById(storeIds));
+
+        List<Long> missing = storeIds.stream()
+                .filter(id -> stores.stream().noneMatch(store -> store.getId().equals(id)))
+                .toList();
+        if (!missing.isEmpty()) {
+            throw new DataNotFoundException("Store not found: " + missing);
+        }
+
+        user.getWhitelistedStores().clear();
+        user.getWhitelistedStores().addAll(stores);
+    }
+
     private Store find(Long id) {
         return storeRepository.findById(id)
                 .orElseThrow(() -> new DataNotFoundException("Store not found: " + id));
+    }
+
+    private User findUser(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new DataNotFoundException("User not found: " + id));
     }
 
     private Branch findBranch(Long id) {
