@@ -3,7 +3,9 @@ package com.test.serverapp.controller;
 import com.test.serverapp.dto.PageResponse;
 import com.test.serverapp.dto.filter.StoreFilter;
 import com.test.serverapp.dto.request.StoreRequest;
+import com.test.serverapp.dto.request.WhitelistStoresRequest;
 import com.test.serverapp.dto.response.StoreResponse;
+import com.test.serverapp.security.UserPrincipal;
 import com.test.serverapp.service.StoreService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -33,8 +36,16 @@ public class StoreController {
     @PreAuthorize("hasAuthority('GET:STORES')")
     public PageResponse<StoreResponse> getAll(
             @ModelAttribute StoreFilter filter,
+            @AuthenticationPrincipal UserPrincipal principal,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
-        return storeService.getAll(filter, pageable);
+        return storeService.getAll(filter, principal.id(), pageable);
+    }
+
+    @PutMapping("/whitelist")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateWhitelist(@AuthenticationPrincipal UserPrincipal principal,
+                                 @Valid @RequestBody WhitelistStoresRequest request) {
+        storeService.updateWhitelist(principal.id(), request.storeIds());
     }
 
     @GetMapping("/{id}")

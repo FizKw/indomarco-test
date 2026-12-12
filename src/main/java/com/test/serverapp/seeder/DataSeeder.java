@@ -3,11 +3,9 @@ package com.test.serverapp.seeder;
 import com.test.serverapp.model.Branch;
 import com.test.serverapp.model.Province;
 import com.test.serverapp.model.Store;
-import com.test.serverapp.model.WhitelistStore;
 import com.test.serverapp.repository.BranchRepository;
 import com.test.serverapp.repository.ProvinceRepository;
 import com.test.serverapp.repository.StoreRepository;
-import com.test.serverapp.repository.WhitelistStoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -43,7 +41,6 @@ public class DataSeeder implements ApplicationRunner {
     private final ProvinceRepository provinceRepository;
     private final BranchRepository branchRepository;
     private final StoreRepository storeRepository;
-    private final WhitelistStoreRepository whitelistStoreRepository;
 
     @Value("${app.seed.enabled:true}")
     private boolean enabled;
@@ -72,20 +69,13 @@ public class DataSeeder implements ApplicationRunner {
             branches.add(branchRepository.save(branch));
         }
 
-        List<Store> stores = new ArrayList<>();
         for (int i = 0; i < STORE_COUNT; i++) {
             Branch branch = branches.get(i % branches.size());
             Store store = new Store();
             store.setCode("ST" + String.format("%03d", i + 1));
             store.setName("Toko " + branch.getName() + " " + (i + 1));
             store.setBranch(branch);
-            stores.add(storeRepository.save(store));
-        }
-
-        for (Store store : stores.subList(Math.max(0, stores.size() - 2), stores.size())) {
-            WhitelistStore whitelistStore = new WhitelistStore();
-            whitelistStore.setStore(store);
-            whitelistStoreRepository.save(whitelistStore);
+            storeRepository.save(store);
         }
     }
 
