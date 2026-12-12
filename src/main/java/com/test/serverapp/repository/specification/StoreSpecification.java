@@ -3,6 +3,8 @@ package com.test.serverapp.repository.specification;
 import com.test.serverapp.dto.filter.StoreFilter;
 import com.test.serverapp.model.Store;
 import com.test.serverapp.model.User;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -16,28 +18,23 @@ public final class StoreSpecification {
 
     public static Specification<Store> from(StoreFilter filter, Long userId) {
         if (filter == null) {
-            return active(null);
+            return Specification.allOf(active(null), notWhitelisted(userId));
         }
 
         Specification<Store> active = active(filter.active());
         Specification<Store> keyword = keyword(filter.keyword());
-        if (Boolean.TRUE.equals(filter.whitelisted())) {
-            return Specification.allOf(active, keyword, whitelisted(userId));
-        }
-
         if (!StringUtils.hasText(filter.province())) {
-            return Specification.allOf(active, keyword);
+            return Specification.allOf(active, keyword, notWhitelisted(userId));
         }
 
-        Specification<Store> province = province(filter.province());
-        return Specification.allOf(
-                active,
-                keyword,
-                (root, query, cb) -> cb.or(
-                    province.toPredicate(root, query, cb),
-                    whitelisted(userId).toPredicate(root, query, cb)
-                )
-        );
+        return Specification.allOf(active, keyword, notWhitelisted(userId), province(filter.province()));
+    }
+
+    public static Specification<Store> whitelist(StoreFilter filter, Long userId) {
+        if (filter == null) {
+            return Specification.allOf(active(null), whitelisted(userId));
+        }
+        return Specification.allOf(active(null), keyword(filter.keyword()), whitelisted(userId));
     }
 
     private static Specification<Store> active(Boolean active) {
@@ -48,13 +45,19 @@ public final class StoreSpecification {
     }
 
     private static Specification<Store> whitelisted(Long userId) {
-        return (root, query, cb) -> {
-            Subquery<Long> storeIds = query.subquery(Long.class);
-            Root<User> user = storeIds.from(User.class);
-            Join<User, Store> stores = user.join("whitelistedStores");
-            storeIds.select(stores.get("id")).where(cb.equal(user.get("id"), userId));
-            return root.get("id").in(storeIds);
-        };
+        return (root, query, cb) -> root.get("id").in(whitelistIds(userId, query, cb));
+    }
+
+    private static Specification<Store> notWhitelisted(Long userId) {
+        return (root, query, cb) -> cb.not(root.get("id").in(whitelistIds(userId, query, cb)));
+    }
+
+    private static Subquery<Long> whitelistIds(Long userId, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        Subquery<Long> storeIds = query.subquery(Long.class);
+        Root<User> user = storeIds.from(User.class);
+        Join<User, Store> stores = user.join("whitelistedStores");
+        storeIds.select(stores.get("id")).where(cb.equal(user.get("id"), userId));
+        return storeIds;
     }
 
     private static Specification<Store> keyword(String keyword) {

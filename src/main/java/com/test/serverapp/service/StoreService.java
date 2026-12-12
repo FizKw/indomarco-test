@@ -18,13 +18,13 @@ import com.test.serverapp.repository.specification.StoreSpecification;
 import com.test.serverapp.security.UserPrincipal;
 import jakarta.persistence.PessimisticLockException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -42,11 +42,16 @@ public class StoreService {
 
     @Transactional(readOnly = true)
     public PageResponse<StoreResponse> getAll(StoreFilter filter, Long userId, Pageable pageable) {
-        Page<Store> page = storeRepository.findAll(StoreSpecification.from(filter, userId), pageable);
-        Set<Long> whitelisted = whitelistedIds(userId, page.getContent().stream().map(Store::getId).toList());
+        return PageResponse.of(storeRepository
+                .findAll(StoreSpecification.from(filter, userId), pageable)
+                .map(store -> storeMapper.toResponse(store, false)));
+    }
 
-        return PageResponse.of(page.map(
-                store -> storeMapper.toResponse(store, whitelisted.contains(store.getId()))));
+    @Transactional(readOnly = true)
+    public PageResponse<StoreResponse> getWhitelist(StoreFilter filter, Long userId, Pageable pageable) {
+        return PageResponse.of(storeRepository
+                .findAll(StoreSpecification.whitelist(filter, userId), pageable)
+                .map(store -> storeMapper.toResponse(store, true)));
     }
 
     @Transactional(readOnly = true)
@@ -118,9 +123,9 @@ public class StoreService {
     }
 
     @Transactional
-    public void updateWhitelist(UserPrincipal principal, List<Long> storeIds) {
+    public List<StoreResponse> updateWhitelist(UserPrincipal principal, List<Long> storeIds) {
         List<Long> ids = storeIds.stream().filter(Objects::nonNull).distinct().toList();
-        Set<Store> stores = new HashSet<>(storeRepository.findAllById(ids));
+        Set<Store> stores = new HashSet<>(storeRepository.findAllByIdInAndActiveTrue(ids));
 
         Set<Long> found = new HashSet<>();
         stores.forEach(store -> found.add(store.getId()));
@@ -134,6 +139,11 @@ public class StoreService {
         user.getWhitelistedStores().addAll(stores);
 
         auditService.record(AuditService.USER_WHITELIST, user.getId(), AuditService.UPDATE, ids, principal);
+
+        return stores.stream()
+                .sorted(Comparator.comparing(Store::getId))
+                .map(store -> storeMapper.toResponse(store, true))
+                .toList();
     }
 
     private Set<Long> whitelistedIds(Long userId, Collection<Long> storeIds) {

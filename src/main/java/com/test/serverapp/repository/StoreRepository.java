@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.lang.Nullable;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -23,10 +24,11 @@ public interface StoreRepository extends JpaRepository<Store, Long>, JpaSpecific
 
     boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
 
+    List<Store> findAllByIdInAndActiveTrue(Collection<Long> ids);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Store> findLockingPessimisticById(Long id);
 
-    /** The response carries the branch name, so fetch it in the same query. */
     @Override
     @EntityGraph(attributePaths = "branch")
     Page<Store> findAll(@Nullable Specification<Store> spec, Pageable pageable);
@@ -38,4 +40,5 @@ public interface StoreRepository extends JpaRepository<Store, Long>, JpaSpecific
             """)
     Set<Long> findWhitelistedStoreIds(@Param("userId") Long userId,
                                       @Param("storeIds") Collection<Long> storeIds);
+
 }
