@@ -6,6 +6,7 @@ public record StoreResponse(
         String name,
         Long branchId,
         String branchName,
+        boolean whitelisted,
         Long version
 ) {
 }

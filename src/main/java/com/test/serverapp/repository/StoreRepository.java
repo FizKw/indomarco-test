@@ -9,9 +9,13 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.lang.Nullable;
 
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 public interface StoreRepository extends JpaRepository<Store, Long>, JpaSpecificationExecutor<Store> {
 
@@ -26,4 +30,12 @@ public interface StoreRepository extends JpaRepository<Store, Long>, JpaSpecific
     @Override
     @EntityGraph(attributePaths = "branch")
     Page<Store> findAll(@Nullable Specification<Store> spec, Pageable pageable);
+
+    @Query("""
+            select store.id
+            from User u join u.whitelistedStores store
+            where u.id = :userId and store.id in :storeIds
+            """)
+    Set<Long> findWhitelistedStoreIds(@Param("userId") Long userId,
+                                      @Param("storeIds") Collection<Long> storeIds);
 }

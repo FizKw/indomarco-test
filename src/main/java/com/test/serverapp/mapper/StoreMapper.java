@@ -33,5 +33,11 @@ public interface StoreMapper {
 
     @Mapping(source = "branch.id", target = "branchId")
     @Mapping(source = "branch.name", target = "branchName")
+    @Mapping(target = "whitelisted", constant = "false")
     StoreResponse toResponse(Store store);
+
+    @Mapping(source = "store.branch.id", target = "branchId")
+    @Mapping(source = "store.branch.name", target = "branchName")
+    @Mapping(source = "whitelisted", target = "whitelisted")
+    StoreResponse toResponse(Store store, boolean whitelisted);
 }

@@ -18,13 +18,16 @@ import com.test.serverapp.repository.specification.StoreSpecification;
 import com.test.serverapp.security.UserPrincipal;
 import jakarta.persistence.PessimisticLockException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -38,14 +41,16 @@ public class StoreService {
 
     @Transactional(readOnly = true)
     public PageResponse<StoreResponse> getAll(StoreFilter filter, Long userId, Pageable pageable) {
-        return PageResponse.of(storeRepository
-                .findAll(StoreSpecification.from(filter, userId), pageable)
-                .map(storeMapper::toResponse));
+        Page<Store> page = storeRepository.findAll(StoreSpecification.from(filter, userId), pageable);
+        Set<Long> whitelisted = whitelistedIds(userId, page.getContent().stream().map(Store::getId).toList());
+
+        return PageResponse.of(page.map(
+                store -> storeMapper.toResponse(store, whitelisted.contains(store.getId()))));
     }
 
     @Transactional(readOnly = true)
-    public StoreResponse getById(Long id) {
-        return storeMapper.toResponse(find(id));
+    public StoreResponse getById(Long id, Long userId) {
+        return storeMapper.toResponse(find(id), whitelistedIds(userId, List.of(id)).contains(id));
     }
 
     @Transactional
@@ -77,7 +82,10 @@ public class StoreService {
         store.setUpdatedAt(LocalDateTime.now());
         store.setUpdatedBy(userRepository.getReferenceById(principal.id()));
         store.setBranch(findBranch(request.branchId()));
-        return storeMapper.toResponse(storeRepository.saveAndFlush(store));
+
+        Store saved = storeRepository.saveAndFlush(store);
+        return storeMapper.toResponse(saved,
+                whitelistedIds(principal.id(), List.of(saved.getId())).contains(saved.getId()));
     }
 
     @Transactional
@@ -98,18 +106,26 @@ public class StoreService {
 
     @Transactional
     public void updateWhitelist(Long userId, List<Long> storeIds) {
-        User user = findUser(userId);
-        Set<Store> stores = new HashSet<>(storeRepository.findAllById(storeIds));
+        List<Long> ids = storeIds.stream().filter(Objects::nonNull).distinct().toList();
+        Set<Store> stores = new HashSet<>(storeRepository.findAllById(ids));
 
-        List<Long> missing = storeIds.stream()
-                .filter(id -> stores.stream().noneMatch(store -> store.getId().equals(id)))
-                .toList();
+        Set<Long> found = new HashSet<>();
+        stores.forEach(store -> found.add(store.getId()));
+        List<Long> missing = ids.stream().filter(id -> !found.contains(id)).toList();
         if (!missing.isEmpty()) {
             throw new DataNotFoundException("Store not found: " + missing);
         }
 
+        User user = findUser(userId);
         user.getWhitelistedStores().clear();
         user.getWhitelistedStores().addAll(stores);
+    }
+
+    private Set<Long> whitelistedIds(Long userId, Collection<Long> storeIds) {
+        if (storeIds.isEmpty()) {
+            return Set.of();
+        }
+        return storeRepository.findWhitelistedStoreIds(userId, storeIds);
     }
 
     private Store find(Long id) {

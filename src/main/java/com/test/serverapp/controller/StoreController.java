@@ -50,8 +50,9 @@ public class StoreController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('GET:STORE')")
-    public StoreResponse getById(@PathVariable Long id) {
-        return storeService.getById(id);
+    public StoreResponse getById(@PathVariable Long id,
+                                 @AuthenticationPrincipal UserPrincipal principal) {
+        return storeService.getById(id, principal.id());
     }
 
     @PostMapping
