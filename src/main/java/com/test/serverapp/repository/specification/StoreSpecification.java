@@ -19,17 +19,26 @@ public final class StoreSpecification {
             return Specification.unrestricted();
         }
 
+        Specification<Store> keyword = keyword(filter.keyword());
+        if (Boolean.TRUE.equals(filter.whitelisted())) {
+            return Specification.allOf(keyword, whitelisted(userId));
+        }
+
+        if (!StringUtils.hasText(filter.province())) {
+            return keyword;
+        }
+
+        Specification<Store> province = province(filter.province());
         return Specification.allOf(
-                keyword(filter.keyword()),
-                whitelisted(filter.whitelisted(), userId)
+                keyword,
+                (root, query, cb) -> cb.or(
+                    province.toPredicate(root, query, cb),
+                    whitelisted(userId).toPredicate(root, query, cb)
+                )
         );
     }
 
-    private static Specification<Store> whitelisted(Boolean whitelisted, Long userId) {
-        if (!Boolean.TRUE.equals(whitelisted)) {
-            return Specification.unrestricted();
-        }
-
+    private static Specification<Store> whitelisted(Long userId) {
         return (root, query, cb) -> {
             Subquery<Long> storeIds = query.subquery(Long.class);
             Root<User> user = storeIds.from(User.class);
@@ -49,5 +58,12 @@ public final class StoreSpecification {
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("code")), pattern, '\\'),
                 cb.like(cb.lower(root.get("name")), pattern, '\\'));
+    }
+
+    private static Specification<Store> province(String province) {
+        String pattern = SpecificationSupport.containsPattern(province);
+
+        return (root, query, cb) -> cb.like(
+                cb.lower(root.get("branch").get("province").get("name")), pattern, '\\');
     }
 }
