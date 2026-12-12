@@ -53,7 +53,8 @@ public class AuthSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         Set<Privilege> read = seedPrivileges(READ_PRIVILEGES);
-        Set<Privilege> all = seedPrivileges(WRITE_PRIVILEGES);
+        Set<Privilege> all = new HashSet<>(read);
+        all.addAll(seedPrivileges(WRITE_PRIVILEGES));
 
         seedRole("ADMIN", all);
         seedRole("EMPLOYEE", read);
