@@ -1,6 +1,7 @@
 package com.test.serverapp.dto.filter;
 
 public record BranchFilter(
-        String keyword
+        String keyword,
+        Boolean active
 ) {
 }

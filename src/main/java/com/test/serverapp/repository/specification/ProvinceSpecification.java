@@ -12,12 +12,20 @@ public final class ProvinceSpecification {
 
     public static Specification<Province> from(ProvinceFilter filter) {
         if (filter == null) {
-            return Specification.unrestricted();
+            return active(null);
         }
 
         return Specification.allOf(
+                active(filter.active()),
                 keyword(filter.keyword())
         );
+    }
+
+    private static Specification<Province> active(Boolean active) {
+        if (Boolean.FALSE.equals(active)) {
+            return (root, query, cb) -> cb.isFalse(root.get("active"));
+        }
+        return (root, query, cb) -> cb.isTrue(root.get("active"));
     }
 
     private static Specification<Province> keyword(String keyword) {

@@ -48,6 +48,7 @@ public class ProvinceService {
         }
 
         Province province = provinceMapper.toEntity(request);
+        province.setActive(request.active() == null || request.active());
         province.setCreatedAt(LocalDateTime.now());
         province.setCreatedBy(userRepository.getReferenceById(principal.id()));
 
@@ -67,6 +68,9 @@ public class ProvinceService {
 
 
         provinceMapper.updateEntity(request, province);
+        if (request.active() != null) {
+            province.setActive(request.active());
+        }
         province.setUpdatedAt(LocalDateTime.now());
         province.setUpdatedBy(userRepository.getReferenceById(principal.id()));
         return provinceMapper.toResponse(provinceRepository.saveAndFlush(province));
@@ -75,7 +79,9 @@ public class ProvinceService {
     @Transactional
     public void delete(Long id, UserPrincipal principal) {
         try{
-            Province province = provinceRepository.findLockingPessimisticById(id).orElseThrow(
+            Province province = provinceRepository.findLockingPessimisticById(id)
+                    .filter(Province::isActive)
+                    .orElseThrow(
                 () -> new DataNotFoundException("Province not found: " + id)
             );
 
@@ -90,6 +96,7 @@ public class ProvinceService {
 
     private Province find(Long id) {
         return provinceRepository.findById(id)
+                .filter(Province::isActive)
                 .orElseThrow(() -> new DataNotFoundException("Province not found: " + id));
     }
 }

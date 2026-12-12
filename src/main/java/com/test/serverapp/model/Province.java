@@ -15,6 +15,7 @@ import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.SoftDelete;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
@@ -41,6 +42,10 @@ public class Province {
 
     @Column(nullable = false, length = 100)
     private String name;
+
+    @ColumnDefault("true")
+    @Column(nullable = false)
+    private boolean active = true;
 
     @OneToMany(mappedBy = "province", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
     private List<Branch> branches;

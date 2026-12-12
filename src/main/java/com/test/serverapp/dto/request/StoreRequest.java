@@ -16,6 +16,8 @@ public record StoreRequest(
         @NotNull(message = "Branch ID is required")
         Long branchId,
 
+        Boolean active,
+
         Long version
 ) {
 }
