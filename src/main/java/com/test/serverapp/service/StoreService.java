@@ -38,6 +38,7 @@ public class StoreService {
     private final BranchRepository branchRepository;
     private final UserRepository userRepository;
     private final StoreMapper storeMapper;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public PageResponse<StoreResponse> getAll(StoreFilter filter, Long userId, Pageable pageable) {
@@ -65,7 +66,9 @@ public class StoreService {
         store.setCreatedBy(userRepository.getReferenceById(principal.id()));
         store.setBranch(findBranch(request.branchId()));
 
-        return storeMapper.toResponse(storeRepository.save(store));
+        StoreResponse response = storeMapper.toResponse(storeRepository.save(store));
+        auditService.record(AuditService.STORE, response.id(), AuditService.CREATE, response, principal);
+        return response;
     }
 
     @Transactional
@@ -88,8 +91,10 @@ public class StoreService {
         store.setBranch(findBranch(request.branchId()));
 
         Store saved = storeRepository.saveAndFlush(store);
-        return storeMapper.toResponse(saved,
+        StoreResponse response = storeMapper.toResponse(saved,
                 whitelistedIds(principal.id(), List.of(saved.getId())).contains(saved.getId()));
+        auditService.record(AuditService.STORE, response.id(), AuditService.UPDATE, response, principal);
+        return response;
     }
 
     @Transactional
@@ -101,17 +106,19 @@ public class StoreService {
                     () -> new DataNotFoundException("Store not found: " + id)
             );
 
+            StoreResponse snapshot = storeMapper.toResponse(store);
             store.setUpdatedAt(LocalDateTime.now());
             store.setUpdatedBy(userRepository.getReferenceById(principal.id()));
             storeRepository.saveAndFlush(store);
             storeRepository.delete(store);
+            auditService.record(AuditService.STORE, id, AuditService.DELETE, snapshot, principal);
         } catch (PessimisticLockException e) {
             throw new DataLockException("Data is currently being processed by another request, please try again");
         }
     }
 
     @Transactional
-    public void updateWhitelist(Long userId, List<Long> storeIds) {
+    public void updateWhitelist(UserPrincipal principal, List<Long> storeIds) {
         List<Long> ids = storeIds.stream().filter(Objects::nonNull).distinct().toList();
         Set<Store> stores = new HashSet<>(storeRepository.findAllById(ids));
 
@@ -122,9 +129,11 @@ public class StoreService {
             throw new DataNotFoundException("Store not found: " + missing);
         }
 
-        User user = findUser(userId);
+        User user = findUser(principal.id());
         user.getWhitelistedStores().clear();
         user.getWhitelistedStores().addAll(stores);
+
+        auditService.record(AuditService.USER_WHITELIST, user.getId(), AuditService.UPDATE, ids, principal);
     }
 
     private Set<Long> whitelistedIds(Long userId, Collection<Long> storeIds) {

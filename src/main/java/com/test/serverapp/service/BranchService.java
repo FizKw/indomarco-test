@@ -31,6 +31,7 @@ public class BranchService {
     private final ProvinceRepository provinceRepository;
     private final UserRepository userRepository;
     private final BranchMapper branchMapper;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public PageResponse<BranchResponse> getAll(BranchFilter filter, Pageable pageable) {
@@ -56,7 +57,9 @@ public class BranchService {
         branch.setCreatedBy(userRepository.getReferenceById(principal.id()));
         branch.setProvince(findProvince(request.provinceId()));
 
-        return branchMapper.toResponse(branchRepository.save(branch));
+        BranchResponse response = branchMapper.toResponse(branchRepository.save(branch));
+        auditService.record(AuditService.BRANCH, response.id(), AuditService.CREATE, response, principal);
+        return response;
     }
 
     @Transactional
@@ -77,7 +80,10 @@ public class BranchService {
         branch.setUpdatedAt(LocalDateTime.now());
         branch.setUpdatedBy(userRepository.getReferenceById(principal.id()));
         branch.setProvince(findProvince(request.provinceId()));
-        return branchMapper.toResponse(branchRepository.saveAndFlush(branch));
+
+        BranchResponse response = branchMapper.toResponse(branchRepository.saveAndFlush(branch));
+        auditService.record(AuditService.BRANCH, response.id(), AuditService.UPDATE, response, principal);
+        return response;
     }
 
     @Transactional
@@ -89,10 +95,12 @@ public class BranchService {
                     () -> new DataNotFoundException("Branch not found: " + id)
             );
 
+            BranchResponse snapshot = branchMapper.toResponse(branch);
             branch.setUpdatedAt(LocalDateTime.now());
             branch.setUpdatedBy(userRepository.getReferenceById(principal.id()));
             branchRepository.saveAndFlush(branch);
             branchRepository.delete(branch);
+            auditService.record(AuditService.BRANCH, id, AuditService.DELETE, snapshot, principal);
         } catch (PessimisticLockException e) {
             throw new DataLockException("Data is currently being processed by another request, please try again");
         }

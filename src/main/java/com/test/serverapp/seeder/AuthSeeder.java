@@ -29,7 +29,8 @@ public class AuthSeeder implements ApplicationRunner {
     private static final List<String> READ_PRIVILEGES = List.of(
             "GET:PROVINCE", "GET:PROVINCES",
             "GET:BRANCH", "GET:BRANCHES",
-            "GET:STORE", "GET:STORES");
+            "GET:STORE", "GET:STORES",
+            "GET:AUDIT_LOGS");
 
     private static final List<String> WRITE_PRIVILEGES = List.of(
             "CREATE:PROVINCE", "UPDATE:PROVINCE", "DELETE:PROVINCE",
