@@ -90,6 +90,15 @@ class ProvinceControllerSecurityTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void authenticatedUserWithoutRequiredAuthorityIsForbidden() throws Exception {
+        String token = accessTokenFor("GET:STORE");
+
+        mockMvc.perform(get("/api/province")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+    }
+
     private String accessTokenFor(String authority) {
         Privilege privilege = new Privilege();
         privilege.setName(authority);
