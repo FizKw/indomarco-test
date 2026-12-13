@@ -1,6 +1,8 @@
 package com.test.serverapp.service;
 
 import com.test.serverapp.dto.request.BranchRequest;
+import com.test.serverapp.error.DataLockException;
+import com.test.serverapp.error.DataNotFoundException;
 import com.test.serverapp.mapper.BranchMapperImpl;
 import com.test.serverapp.model.AuditLog;
 import com.test.serverapp.model.Branch;
@@ -27,6 +29,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -102,6 +105,28 @@ class BranchServiceAuditTest {
             assertThat(log.getActorEmail()).isEqualTo(actor.email());
             assertThat(log.getCreatedAt()).isNotNull();
         });
+    }
+
+    @Test
+    void branchUpdateRejectsStaleVersion() {
+        Branch branch = createBranch();
+        BranchRequest request = new BranchRequest(
+                branch.getCode(), "Renamed Branch", branch.getProvince().getId(), true, branch.getVersion() + 1);
+
+        assertThatThrownBy(() -> branchService.update(branch.getId(), request, actor))
+                .isInstanceOf(DataLockException.class);
+        assertThat(branches.findById(branch.getId()).orElseThrow().getName()).isEqualTo("Branch One");
+    }
+
+    @Test
+    void branchDeleteRejectsInactiveBranch() {
+        Province province = provinces.save(TestEntities.province("P1", "Province One", true));
+        Branch inactive = branches.saveAndFlush(TestEntities.branch("B2", "Inactive Branch", province, false));
+
+        assertThatThrownBy(() -> branchService.delete(inactive.getId(), actor))
+                .isInstanceOf(DataNotFoundException.class);
+        assertThat(branches.findById(inactive.getId())).isPresent();
+        assertThat(auditLogs.findAll()).isEmpty();
     }
 
     private Branch createBranch() {

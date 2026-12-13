@@ -40,7 +40,6 @@ public class AuditLog {
     @Column(nullable = false, length = 20)
     private String action;
 
-    /** JSON snapshot of the record after the change. */
     @Column(columnDefinition = "text")
     private String data;
 
